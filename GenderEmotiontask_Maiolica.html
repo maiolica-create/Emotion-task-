@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion Task</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { font-family: 'Inter', sans-serif; }
+        .fixation { font-size: 5rem; font-weight: 300; color: #d1d5db; }
+        .stimulus-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 100px;
+            width: 500px;
+            height: 500px;
+            align-items: center;
+            justify-items: center;
+        }
+        .stimulus-image {
+            margin: 0; width: 200px; height: 200px;
+            object-fit: cover; border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+        .probe-image {
+            border: 6px solid #10b981;
+            box-sizing: border-box; 
+            transform: scale(1.05);
+        }
+        #start-button {
+            padding: 1rem 2rem; font-size: 1.25rem; font-weight: 700; border-radius: 0.75rem;
+            background-color: #3b82f6; color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.5);
+            transition: all 0.3s ease; cursor: pointer;
+        }
+        #start-button:hover {
+            background-color: #2563eb; transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.7);
+        }
+        .feedback {
+            font-size: 3.5rem; font-weight: bold;
+            animation: fadeIn 0.4s ease-out;
+        }
+        .correct { color: #4ade80; }
+        .incorrect { color: #f87171; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 min-h-screen flex flex-col items-center justify-center p-4">
+    
+    <div id="experiment-container" class="text-center flex items-center justify-center">
+        
+        <div id="start-screen" class="w-full max-w-xl p-8 bg-gray-800 rounded-xl shadow-2xl">
+            <h1 class="text-3xl font-extrabold mb-8 text-blue-400">Emotion-Gender Categorization Task</h1>
+            <div class="mb-8 p-4 bg-gray-700 rounded-lg shadow-inner">
+                <label for="participant-name" class="block text-lg font-medium mb-2 text-gray-300">Participant ID/Name:</label>
+                <input type="text" id="participant-name" class="w-full px-4 py-2 border border-gray-600 rounded-lg bg-gray-600 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 transition duration-150 text-center" placeholder="Enter name or ID" required>
+            </div>
+            <div class="mb-10 p-4 border-l-4 border-green-500 bg-gray-700 rounded-lg shadow-lg text-left">
+                <p class="font-semibold text-xl text-green-300 mb-3">Task Instructions:</p>
+                <p class="text-gray-200 mb-2">On each trial, four face images will appear briefly. One image will have a <strong>green border</strong>.</p>
+                <p class="text-lg font-bold mt-3 text-white">
+                    Your task is to: <br>
+                    Press <span class="text-yellow-400">F</span> for Female or <span class="text-yellow-400">M</span> for Male to categorize the person in the <span class="text-green-400">Green-Bordered</span> image.
+                </p>
+                <p class="text-sm text-gray-400 mt-3">You will have 3 seconds to respond after the images disappear.</p>
+            </div>
+            <button id="start-button">Start Experiment</button>
+        </div>
+
+    </div>
+
+<script>    
+    // --- Experiment Configuration ---    
+    const TRIALS_PER_CONDITION = 200;
+    const FIXATION_DURATION = 500;
+    const STIMULI_DURATION = 700;
+    const RESPONSE_WINDOW_DURATION = 3000;
+    const FEEDBACK_DURATION = 1000;
+    const ITI_DURATION = 1000;
+
+    // ===================================================================================
+    // === FILENAMES (BF and BM are removed) =============================================
+    // ===================================================================================
+    const imageFilenames = {
+        "FemaleAfraid": ["AF01AFS", "AF02AFS", "AF03AFS", "AF04AFS", "AF05AFS", "AF06AFS", "AF07AFS", "AF08AFS", "AF09AFS", "AF10AFS", "AF11AFS", "AF12AFS", "AF13AFS", "AF14AFS", "AF15AFS", "AF16AFS", "AF17AFS", "AF18AFS", "AF19AFS", "AF20AFS", "AF21AFS", "AF22AFS", "AF23AFS", "AF24AFS", "AF25AFS", "AF26AFS", "AF27AFS", "AF28AFS", "AF29AFS", "AF30AFS", "AF31AFS", "AF32AFS", "AF33AFS", "AF34AFS", "AF35AFS"], "FemaleAngry": ["AF01ANS", "AF02ANS", "AF03ANS", "AF04ANS", "AF05ANS", "AF06ANS", "AF07ANS", "AF08ANS", "AF09ANS", "AF10ANS", "AF11ANS", "AF12ANS", "AF13ANS", "AF14ANS", "AF15ANS", "AF16ANS", "AF17ANS", "AF18ANS", "AF19ANS", "AF20ANS", "AF21ANS", "AF22ANS", "AF23ANS", "AF24ANS", "AF25ANS", "AF26ANS", "AF27ANS", "AF28ANS", "AF29ANS", "AF30ANS", "AF31ANS", "AF32ANS", "AF33ANS", "AF34ANS", "AF35ANS"], "FemaleDisgusted": ["AF01DIS", "AF02DIS", "AF03DIS", "AF04DIS", "AF05DIS", "AF06DIS", "AF07DIS", "AF08DIS", "AF09DIS", "AF10DIS", "AF11DIS", "AF12DIS", "AF13DIS", "AF14DIS", "AF15DIS", "AF16DIS", "AF17DIS", "AF18DIS", "AF19DIS", "AF20DIS", "AF21DIS", "AF22DIS", "AF23DIS", "AF24DIS", "AF25DIS", "AF26DIS", "AF27DIS", "AF28DIS", "AF29DIS", "AF30DIS", "AF31DIS", "AF32DIS", "AF33DIS", "AF34DIS", "AF35DIS"], "FemaleHappy": ["AF01HAS", "AF02HAS", "AF03HAS", "AF04HAS", "AF05HAS", "AF06HAS", "AF07HAS", "AF08HAS", "AF09HAS", "AF10HAS", "AF11HAS", "AF12HAS", "AF13HAS", "AF14HAS", "AF15HAS", "AF16HAS", "AF17HAS", "AF18HAS", "AF19HAS", "AF20HAS", "AF21HAS", "AF22HAS", "AF23HAS", "AF24HAS", "AF25HAS", "AF26HAS", "AF27HAS", "AF28HAS", "AF29HAS", "AF30HAS", "AF31HAS", "AF32HAS", "AF33HAS", "AF34HAS", "AF35HAS"], "FemaleNeutral": ["AF01NES", "AF02NES", "AF03NES", "AF04NES", "AF05NES", "AF06NES", "AF07NES", "AF08NES", "AF09NES", "AF10NES", "AF11NES", "AF12NES", "AF13NES", "AF14NES", "AF15NES", "AF16NES", "AF17NES", "AF18NES", "AF19NES", "AF20NES", "AF21NES", "AF22NES", "AF23NES", "AF24NES", "AF25NES", "AF26NES", "AF27NES", "AF28NES", "AF29NES", "AF30NES", "AF31NES", "AF32NES", "AF33NES", "AF34NES", "AF35NES"], "FemaleSad": ["AF01SAS", "AF02SAS", "AF03SAS", "AF04SAS", "AF05SAS", "AF06SAS", "AF07SAS", "AF08SAS", "AF09SAS", "AF10SAS", "AF11SAS", "AF12SAS", "AF13SAS", "AF14SAS", "AF15SAS", "AF16SAS", "AF17SAS", "AF18SAS", "AF19SAS", "AF20SAS", "AF21SAS", "AF22SAS", "AF23SAS", "AF24SAS", "AF25SAS", "AF26SAS", "AF27SAS", "AF28SAS", "AF29SAS", "AF30SAS", "AF31SAS", "AF32SAS", "AF33SAS", "AF34SAS", "AF35SAS"],
+        "MaleAfraid": ["AM01AFS", "AM02AFS", "AM03AFS", "AM04AFS", "AM05AFS", "AM06AFS", "AM07AFS", "AM08AFS", "AM09AFS", "AM10AFS", "AM11AFS", "AM12AFS", "AM13AFS", "AM14AFS", "AM15AFS", "AM16AFS", "AM17AFS", "AM18AFS", "AM19AFS", "AM20AFS", "AM21AFS", "AM22AFS", "AM23AFS", "AM24AFS", "AM25AFS", "AM26AFS", "AM27AFS", "AM28AFS", "AM29AFS", "AM30AFS", "AM31AFS", "AM32AFS", "AM33AFS", "AM34AFS", "AM35AFS"], "MaleAngry": ["AM01ANS", "AM02ANS", "AM03ANS", "AM04ANS", "AM05ANS", "AM06ANS", "AM07ANS", "AM08ANS", "AM09ANS", "AM10ANS", "AM11ANS", "AM12ANS", "AM13ANS", "AM14ANS", "AM15ANS", "AM16ANS", "AM17ANS", "AM18ANS", "AM19ANS", "AM20ANS", "AM21ANS", "AM22ANS", "AM23ANS", "AM24ANS", "AM25ANS", "AM26ANS", "AM27ANS", "AM28ANS", "AM29ANS", "AM30ANS", "AM31ANS", "AM32ANS", "AM33ANS", "AM34ANS", "AM35ANS"], "MaleDisgusted": ["AM01DIS", "AM02DIS", "AM03DIS", "AM04DIS", "AM05DIS", "AM06DIS", "AM07DIS", "AM08DIS", "AM09DIS", "AM10DIS", "AM11DIS", "AM12DIS", "AM13DIS", "AM14DIS", "AM15DIS", "AM16DIS", "AM17DIS", "AM18DIS", "AM19DIS", "AM20DIS", "AM21DIS", "AM22DIS", "AM23DIS", "AM24DIS", "AM25DIS", "AM26DIS", "AM27DIS", "AM28DIS", "AM29DIS", "AM30DIS", "AM31DIS", "AM32DIS", "AM33DIS", "AM34DIS", "AM35DIS"], "MaleHappy": ["AM01HAS", "AM02HAS", "AM03HAS", "AM04HAS", "AM05HAS", "AM06HAS", "AM07HAS", "AM08HAS", "AM09HAS", "AM10HAS", "AM11HAS", "AM12HAS", "AM13HAS", "AM14HAS", "AM15HAS", "AM16HAS", "AM17HAS", "AM18HAS", "AM19HAS", "AM20HAS", "AM21HAS", "AM22HAS", "AM23HAS", "AM24HAS", "AM25HAS", "AM26HAS", "AM27HAS", "AM28HAS", "AM29HAS", "AM30HAS", "AM31HAS", "AM32HAS", "AM33HAS", "AM34HAS", "AM35HAS"], "MaleNeutral": ["AM01NES", "AM02NES", "AM03NES", "AM04NES", "AM05NES", "AM06NES", "AM07NES", "AM08NES", "AM09NES", "AM10NES", "AM11NES", "AM12NES", "AM13NES", "AM14NES", "AM15NES", "AM16NES", "AM17NES", "AM18NES", "AM19NES", "AM20NES", "AM21NES", "AM22NES", "AM23NES", "AM24NES", "AM25NES", "AM26NES", "AM27NES", "AM28NES", "AM29NES", "AM30NES", "AM31NES", "AM32NES", "AM33NES", "AM34NES", "AM35NES"], "MaleSad": ["AM01SAS", "AM02SAS", "AM03SAS", "AM04SAS", "AM05SAS", "AM06SAS", "AM07SAS", "AM08SAS", "AM09SAS", "AM10SAS", "AM11SAS", "AM12SAS", "AM13SAS", "AM14SAS", "AM15SAS", "AM16SAS", "AM17SAS", "AM18SAS", "AM19SAS", "AM20SAS", "AM21SAS", "AM22SAS", "AM23SAS", "AM24SAS", "AM25SAS", "AM26SAS", "AM27SAS", "AM28SAS", "AM29SAS", "AM30SAS", "AM31SAS", "AM32SAS", "AM33SAS", "AM34SAS", "AM35SAS"]
+    };
+    const genderMapping = {
+        'AF01NES': 'f', 'AF02NES': 'f', 'AF03NES': 'f', 'AF04NES': 'f', 'AF05NES': 'f', 'AF06NES': 'f', 'AF07NES': 'f', 'AF08NES': 'f', 'AF09NES': 'f', 'AF10NES': 'f', 'AF11NES': 'f', 'AF12NES': 'f', 'AF13NES': 'f', 'AF14NES': 'f', 'AF15NES': 'f', 'AF16NES': 'f', 'AF17NES': 'f', 'AF18NES': 'f', 'AF19NES': 'f', 'AF20NES': 'f', 'AF21NES': 'f', 'AF22NES': 'f', 'AF23NES': 'f', 'AF24NES': 'f', 'AF25NES': 'f', 'AF26NES': 'f', 'AF27NES': 'f', 'AF28NES': 'f', 'AF29NES': 'f', 'AF30NES': 'f', 'AF31NES': 'f', 'AF32NES': 'f', 'AF33NES': 'f', 'AF34NES': 'f', 'AF35NES': 'f',
+        'AM01NES': 'm', 'AM02NES': 'm', 'AM03NES': 'm', 'AM04NES': 'm', 'AM05NES': 'm', 'AM06NES': 'm', 'AM07NES': 'm', 'AM08NES': 'm', 'AM09NES': 'm', 'AM10NES': 'm', 'AM11NES': 'm', 'AM12NES': 'm', 'AM13NES': 'm', 'AM14NES': 'm', 'AM15NES': 'm', 'AM16NES': 'm', 'AM17NES': 'm', 'AM18NES': 'm', 'AM19NES': 'm', 'AM20NES': 'm', 'AM21NES': 'm', 'AM22NES': 'm', 'AM23NES': 'm', 'AM24NES': 'm', 'AM25NES': 'm', 'AM26NES': 'm', 'AM27NES': 'm', 'AM28NES': 'm', 'AM29NES': 'm', 'AM30NES': 'm', 'AM31NES': 'm', 'AM32NES': 'm', 'AM33NES': 'm', 'AM34NES': 'm', 'AM35NES': 'm'
+    };
+    // ===================================================================================
+    // === NO MORE EDITING NEEDED BELOW THIS LINE ========================================
+    // ===================================================================================
+
+    // --- Data structures for trial generation ---
+    const categoryMapping = {
+        'FemaleHappy': 'positive', 'MaleHappy': 'positive', 'FemaleNeutral': 'neutral', 'MaleNeutral': 'neutral',
+        'FemaleAfraid': 'negative', 'FemaleAngry': 'negative', 'FemaleDisgusted': 'negative', 'FemaleSad': 'negative',
+        'MaleAfraid': 'negative', 'MaleAngry': 'negative', 'MaleDisgusted': 'negative', 'MaleSad': 'negative'
+    };
+    const positiveFolders = ['FemaleHappy', 'MaleHappy'];
+    const negativeFolders = ['FemaleAfraid', 'FemaleAngry', 'FemaleDisgusted', 'FemaleSad', 'MaleAfraid', 'MaleAngry', 'MaleDisgusted', 'MaleSad'];
+    const neutralFolders = ['FemaleNeutral', 'MaleNeutral'];
+    const femaleNeutralProbes = imageFilenames.FemaleNeutral;
+    const maleNeutralProbes = imageFilenames.MaleNeutral;
+
+    // --- Global variables ---
+    let trialCounter = 0, experimentData = [], startTime, participantName = 'Anonymous';
+    let trialList = []; // This will hold the pre-generated trials
+    const startButton = document.getElementById('start-button'), experimentContainer = document.getElementById('experiment-container'), startScreen = document.getElementById('start-screen');
+
+    // --- Helper Functions ---
+    const shuffleArray = (array) => { for (let i = array.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [array[i], array[j]] = [array[j], array[i]]; } return array; };
+    const getSubjectId = (filename) => filename.substring(0, 4);
+    const getRandomImageFromFolders = (folderList) => {
+        const randomFolder = folderList[Math.floor(Math.random() * folderList.length)];
+        const randomName = imageFilenames[randomFolder][Math.floor(Math.random() * imageFilenames[randomFolder].length)];
+        return { name: randomName, category: randomFolder, path: `MnFemotionimages/${randomFolder}/${randomName}.jpg` };
+    };
+
+    // --- Core Logic ---
+    function generateTrialList() {
+        const conditions = [
+            { type: 'positive', folders: positiveFolders },
+            { type: 'negative', folders: negativeFolders },
+            { type: 'neutral', folders: neutralFolders }
+        ];
+
+        let generatedTrials = [];
+
+        for (const condition of conditions) {
+            let availableFemaleProbes = shuffleArray([...femaleNeutralProbes]);
+            let availableMaleProbes = shuffleArray([...maleNeutralProbes]);
+
+            for (let i = 0; i < TRIALS_PER_CONDITION; i++) {
+                const isFemaleProbe = i < (TRIALS_PER_CONDITION / 2);
+                const probeName = isFemaleProbe ? availableFemaleProbes.pop() : availableMaleProbes.pop();
+                if (!probeName) continue; // Skip if we run out of probes
+                
+                const probe = {
+                    name: probeName,
+                    category: isFemaleProbe ? 'FemaleNeutral' : 'MaleNeutral',
+                    path: `MnFemotionimages/${isFemaleProbe ? 'FemaleNeutral' : 'MaleNeutral'}/${probeName}.jpg`
+                };
+
+                const usedSubjects = new Set([getSubjectId(probe.name)]);
+                const distractors = [];
+                let attempts = 0; // Safety break
+                while (distractors.length < 3 && attempts < 100) {
+                    const potentialDistractor = getRandomImageFromFolders(condition.folders);
+                    const subjectId = getSubjectId(potentialDistractor.name);
+                    if (!usedSubjects.has(subjectId)) {
+                        usedSubjects.add(subjectId);
+                        distractors.push(potentialDistractor);
+                    }
+                    attempts++;
+                }
+                if (distractors.length === 3) {
+                    generatedTrials.push({ probe, distractors });
+                }
+            }
+        }
+        return shuffleArray(generatedTrials);
+    }
+
+    startButton.addEventListener('click', startExperiment);
+
+    function startExperiment() {
+        participantName = document.getElementById('participant-name').value.trim() || 'Anonymous';
+        trialList = generateTrialList();
+        if (trialList.length === 0) {
+            alert("Error generating trials. Please check image lists and configuration.");
+            return;
+        }
+        startScreen.style.display = 'none';
+        experimentContainer.classList.remove('max-w-xl', 'p-8', 'bg-gray-800', 'shadow-2xl');
+        runTrial();
+    }
+
+    function runTrial() {
+        if (trialCounter >= trialList.length) { endExperiment(); return; }
+        showFixation();
+    }
+
+    function showFixation() {
+        experimentContainer.innerHTML = '<div class="fixation">+</div>';
+        setTimeout(showStimuli, FIXATION_DURATION);
+    }
+
+    function showStimuli() {
+        const currentTrial = trialList[trialCounter];
+        const { probe, distractors } = currentTrial;
+
+        let imagesToDisplay = [
+            { path: probe.path, isProbe: true },
+            ...distractors.map(d => ({ path: d.path, isProbe: false }))
+        ];
+        shuffleArray(imagesToDisplay);
+
+        let imageElementsHTML = '';
+        imagesToDisplay.forEach(image => {
+            imageElementsHTML += `<img src="${image.path}" class="stimulus-image ${image.isProbe ? 'probe-image' : ''}" alt="Face stimulus" onerror="this.onerror=null; this.src='https://placehold.co/200x200/ef4444/ffffff?text=Error!'">`;
+        });
+        experimentContainer.innerHTML = `<div class="stimulus-grid">${imageElementsHTML}</div>`;
+        
+        setTimeout(() => showBlankScreenForResponse(probe, distractors), STIMULI_DURATION);
+    }
+
+    function showBlankScreenForResponse(probe, distractors) {
+        experimentContainer.innerHTML = '';
+        startTime = performance.now();
+
+        const keydownHandler = (e) => {
+            const responseKey = e.key.toLowerCase();
+            if (responseKey === 'f' || responseKey === 'm') {
+                clearTimeout(responseTimeout);
+                document.removeEventListener('keydown', keydownHandler);
+                
+                const reactionTime = performance.now() - startTime;
+                const isCorrect = (responseKey === genderMapping[probe.name]);
+                
+                logTrialData(probe, distractors, responseKey.toUpperCase(), isCorrect, reactionTime);
+                showFeedback(isCorrect);
+            }
+        };
+        
+        document.addEventListener('keydown', keydownHandler);
+
+        const responseTimeout = setTimeout(() => {
+            document.removeEventListener('keydown', keydownHandler);
+            logTrialData(probe, distractors, 'No Response', false, null);
+            showFeedback(false);
+        }, RESPONSE_WINDOW_DURATION);
+    }
+
+    function showFeedback(isCorrect) {
+        experimentContainer.innerHTML = isCorrect ? '<div class="feedback correct">Correct</div>' : '<div class="feedback incorrect">Incorrect</div>';
+        setTimeout(interTrialInterval, FEEDBACK_DURATION);
+    }
+
+    function logTrialData(probe, distractors, response, isCorrect, reactionTime) {
+        const dataToLog = {
+            'Trial No': trialCounter + 1,
+            'Probe Filename': probe.name,
+            'Probe Emotion': categoryMapping[probe.category],
+            'Non-Probe 1 Filename': distractors[0].name,
+            'Non-Probe 1 Emotion': categoryMapping[distractors[0].category],
+            'Non-Probe 2 Filename': distractors[1].name,
+            'Non-Probe 2 Emotion': categoryMapping[distractors[1].category],
+            'Non-Probe 3 Filename': distractors[2].name,
+            'Non-Probe 3 Emotion': categoryMapping[distractors[2].category],
+            'Subject Response': response,
+            'Actual Response': genderMapping[probe.name].toUpperCase(),
+            'Reaction Time (ms)': reactionTime
+        };
+        experimentData.push(dataToLog);
+    }
+    
+    function interTrialInterval() {
+        trialCounter++;
+        experimentContainer.innerHTML = '';
+        setTimeout(runTrial, ITI_DURATION);
+    }
+
+    function endExperiment() {
+        experimentContainer.innerHTML = `<div class="text-3xl font-bold text-blue-400">🎉 Thank You, ${participantName}! 🎉</div><p class="mt-4">Your data file will be downloaded shortly.</p>`;
+        downloadCSV();
+    }
+
+    function downloadCSV() {
+        if (experimentData.length === 0) return;
+        const headers = Object.keys(experimentData[0]);
+        const csvRows = [headers.join(',')];
+        for (const row of experimentData) { const values = headers.map(header => `"${('' + (row[header] === null ? '' : row[header])).replace(/"/g, '""')}"`); csvRows.push(values.join(',')); }
+        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `emotion_task_data_${participantName.replace(/\s/g, '_')}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+</script>
+</body>
+</html>
